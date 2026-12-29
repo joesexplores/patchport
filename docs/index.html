@@ -95,7 +95,7 @@ h1{font-size:34px}nav{margin-bottom:4px}.story>div:first-child{padding:10px 10px
 <header><div class="brand"><svg width="32" height="32" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#6037dc"/><path d="M8 24V9h11a5 5 0 0 1 0 10h-5m5-5-5 5 5 5" fill="none" stroke="white" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/></svg>PatchPort</div><a href="https://github.com/joesexplores/patchport">View on GitHub ↗</a></header>
 <main>
 <div class="intro"><h1>Switch AI without <i>starting over.</i></h1>
-<p>PatchPort turns your code changes and notes into one message you can paste into a new AI chat.</p></div>
+<p>Open the same project in a new coding agent and say<br><strong>“Finish the project using PatchPort.”</strong></p></div>
 <nav aria-label="Walkthrough"><button class="step" aria-current="step"><b>1</b>The problem</button><span></span><button class="step"><b>2</b>The handoff</button><span></span><button class="step"><b>3</b>New chat</button></nav>
 <section class="stage">
 <div class="story">
@@ -103,7 +103,7 @@ h1{font-size:34px}nav{margin-bottom:4px}.story>div:first-child{padding:10px 10px
 <h2>Your cart is half done.</h2>
 <p>Claude added quantity buttons to your store. Then you hit your usage limit.</p>
 <p><strong>Try pressing +.</strong> The total stays at $40. How do you show Codex what went wrong?</p></div>
-<div class="controls"><button class="primary" data-go="1">Make a handoff <span>→</span></button></div></div>
+<div class="controls"><button class="primary" data-go="1">See how it works <span>→</span></button></div></div>
 <div class="scene">
 <div class="paper">
 <div class="row"><h3>Shopping cart</h3><small>Sample store</small></div>
@@ -125,16 +125,16 @@ h1{font-size:34px}nav{margin-bottom:4px}.story>div:first-child{padding:10px 10px
 <section class="stage" hidden>
 <div class="story">
 <div><div class="tag">02 / PatchPort</div>
-<h2>Pack up your progress.</h2>
-<p>You write two short notes about the goal and what’s broken. PatchPort finds the code you changed in your Git project and adds it to those notes.</p>
-<p><strong>That’s a handoff.</strong> Review it, copy it, then paste it into Codex. Your old chat stays private.</p></div>
-<div class="controls"><button class="link" data-go="0">← Back</button><button class="primary" data-go="2">Try a sample paste <span>→</span></button></div></div>
+<h2>One sentence is enough.</h2>
+<p>With PatchPort set up, tell Codex <strong>“Finish the project using PatchPort.”</strong> It reads your current edits and any saved notes.</p>
+<p><strong>Notes are optional.</strong> Say “Save progress using PatchPort” before switching if you can. Otherwise the agent works from your files and asks if the goal is unclear.</p></div>
+<div class="controls"><button class="link" data-go="0">← Back</button><button class="primary" data-go="2">See the reply <span>→</span></button></div></div>
 <div class="scene"><div class="paper">
 <div class="row"><h3>Your handoff</h3><small>1 file</small></div>
-<div class="field"><b>You wrote · Goal</b>Let shoppers change how many hoodies they want.</div>
-<div class="field"><b>You wrote · Next step</b>Fix the total in cart.js. Two $40 hoodies still show $40. They should show $80.</div>
+<div class="field"><b>Saved goal</b>Let shoppers change how many hoodies they want.</div>
+<div class="field"><b>Saved next step</b>Fix the total in cart.js. Two $40 hoodies still show $40. They should show $80.</div>
 <div class="field"><b>PatchPort added · Code changes</b><div class="file">cart.js &nbsp; <span style="color:#126045">+4 lines</span></div></div>
-<details id="full"><summary>See the exact message</summary><pre id="message" tabindex="0"># PatchPort handoff
+<details id="full"><summary>See what the agent reads</summary><pre id="message" tabindex="0"># PatchPort handoff
 
 Branch **cart-quantity** · Commit 71abc04b910f
 
@@ -161,21 +161,21 @@ diff --git a/cart.js b/cart.js
  total.textContent = '$' + price;
 ```
 </pre></details>
-<div class="row copyrow"><button class="link" id="copy">Copy message</button><a href="example.html" target="_blank" rel="noopener">Review code ↗</a></div>
+<div class="row copyrow"><button class="link" id="copy">Copy full context</button><a href="example.html" target="_blank" rel="noopener">Review code ↗</a></div>
 <div role="status" id="feedback" class="subtle"></div>
 </div></div></section>
 <section class="stage" hidden>
 <div class="story">
 <div><div class="tag">03 / Codex</div>
 <h2>Pick up in a new chat.</h2>
-<p>Open the same project in Codex and paste the message. Now Codex can see the goal, the bug and the exact lines that changed.</p>
+<p>Codex runs PatchPort in the same project folder. In this example, it finds the saved cart notes and the lines Claude changed.</p>
 <p><strong>Compare the two replies.</strong> PatchPort gives the next assistant a starting point. You still decide what to change.</p></div>
 <div class="controls"><button class="link" data-go="1">← Back</button><button class="primary install">Try on my project <span>→</span></button></div></div>
 <div class="scene"><div class="paper">
 <div class="row"><h3>New chat</h3><small>Simulated replies</small></div>
 <div class="switch"><button id="without" aria-pressed="false">Without PatchPort</button><button id="with" aria-pressed="true">With PatchPort</button></div>
 <div id="comparison" aria-live="polite">
-<div class="bubble"><div id="attachment"><strong>PatchPort handoff · cart.js</strong></div>Can you finish the cart?</div>
+<div class="bubble"><span id="prompt">Finish the project using PatchPort.</span></div>
 <div class="person">Codex</div>
 <div class="reply" id="reply"></div>
 <div class="alert ok" id="result"></div></div>
@@ -183,12 +183,11 @@ diff --git a/cart.js b/cart.js
 </main>
 <footer><span>Guided example · No files accessed or AI requests sent.</span><button class="link install">How do I use this for real? ↗</button></footer>
 <dialog aria-labelledby="setup"><div class="row"><h3 id="setup">Try your own project</h3><button id="close" class="link">Close ×</button></div>
-<p>Open Terminal in a Git project with changes you haven’t committed yet. You’ll need Git and Node.js 20 or newer.</p>
-<p>1. Install PatchPort once. Skip this if you already have it.</p>
-<pre>npm install -g github:joesexplores/patchport#v0.1.0</pre>
-<p>2. Replace the two example notes with your own and run this command.</p>
-<pre>patchport --goal "Add quantity buttons" --next "Fix the cart total" --html "$HOME/handoff.html"</pre>
-<p>3. Open <strong>handoff.html</strong> in your home folder. Check for private information, click <strong>Copy Markdown</strong>, then paste it into the next AI chat with the same project open.</p>
+<p>1. Run this once in Terminal with Node.js 20+ and Git installed.</p>
+<pre>npm install -g github:joesexplores/patchport#v0.2.0
+patchport setup</pre>
+<p>2. Start a fresh Codex or Claude Code chat in the same Git folder and branch. Say <strong>“Finish the project using PatchPort.”</strong></p>
+<p>3. Next time, you can also tell your first agent <strong>“Save progress using PatchPort.”</strong> It saves the goal and next step on this computer. Your chat history stays separate.</p>
 <a class="link" href="https://github.com/joesexplores/patchport#hand-off-your-own-work">Full instructions ↗</a></dialog>
 <script>
 const $ = id => document.getElementById(id);
@@ -233,7 +232,7 @@ $('copy').onclick = async () => {
 function compare(included) {
   $('with').setAttribute('aria-pressed', String(included));
   $('without').setAttribute('aria-pressed', String(!included));
-  $('attachment').hidden = !included;
+  $('prompt').textContent = included ? 'Finish the project using PatchPort.' : 'Finish the project.';
   $('reply').textContent = included
     ? 'I see the issue in cart.js. The button updates the quantity, but the total still uses the price of one hoodie. I’ll multiply the price by the quantity every time it changes.'
     : 'What’s left to finish? Are you working on quantities, discounts or checkout? What happens when you try it?';

@@ -86,3 +86,45 @@ test('invalid budget and existing output leave the original file untouched', t =
   assert.equal(run(0, '--out', out, '--force'), '');
   assert.match(readFileSync(out, 'utf8'), /PatchPort handoff/);
 });
+
+test('resume includes fresh changes and branch-local redacted notes without replacing check baseline', t => {
+  const { run, git, write, cwd } = fixture(t);
+  write('cart.js','original');
+  git('add','cart.js');
+  git('commit','-qm','start');
+  run(0);
+  assert.match(run(0,'resume'),/No saved notes/);
+  run(2,'save','--goal','incomplete');
+  run(0,'save','--goal','Fix cart','--next','Check totals\ntoken=hidden-value');
+  write('cart.js','live-edit');
+  const report = run(0,'resume');
+  assert.match(report,/Fix cart/);
+  assert.match(report,/Check totals/);
+  assert.match(report,/live-edit/);
+  assert.doesNotMatch(report,/hidden-value/);
+  assert.match(run(1,'check'),/cart.js/);
+  git('commit','-qam','change');
+  assert.match(run(0,'resume'),/HEAD changed/);
+  git('checkout','-qb','elsewhere');
+  assert.doesNotMatch(run(0,'resume'),/Fix cart/);
+  git('checkout','-q','main');
+  assert.match(run(0,'resume'),/Fix cart/);
+  assert.equal(git('status','--porcelain'),'');
+});
+
+test('setup installs both personal skills, reruns safely and preserves user edits', t => {
+  const { dir } = fixture(t);
+  const setup = () => spawnSync(process.execPath,[cli,'setup'],{
+    cwd:dir,env:{...process.env,HOME:dir,USERPROFILE:dir},encoding:'utf8'
+  });
+  assert.equal(setup().status,0);
+  assert.equal(setup().status,0);
+  for (const folder of ['.agents','.claude']) {
+    const file = join(dir,folder,'skills','patchport','SKILL.md');
+    assert.match(readFileSync(file,'utf8'),/patchport resume/);
+  }
+  const custom = join(dir,'.agents','skills','patchport','SKILL.md');
+  writeFileSync(custom,'custom');
+  assert.equal(setup().status,2);
+  assert.equal(readFileSync(custom,'utf8'),'custom');
+});

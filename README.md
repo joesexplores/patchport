@@ -1,10 +1,25 @@
 # PatchPort
 
-**Switch AI coding agents without re-explaining the task.** Turn your uncommitted Git changes, goal and next step into a Markdown brief for Claude Code, Codex, Cursor or any chat. Run `patchport check` before resuming to see what changed since you wrote it.
+**“Finish the project using PatchPort.”** Say it in a fresh Codex or Claude Code chat in the same Git project. The agent reads your current edits and any saved notes, then works on the unfinished task. No manual handoff to paste.
 
-Runs locally with Git and Node.js 20+. No API key, server or runtime packages.
+## Set up once
 
-[Try the live demo](https://joesexplores.github.io/patchport/) · [Download the offline demo](https://github.com/joesexplores/patchport/releases/download/v0.1.0/demo.html) · [Releases](https://github.com/joesexplores/patchport/releases) · [Roadmap](ROADMAP.md)
+Install with Git and Node.js 20+ on your PATH.
+
+```sh
+npm install -g github:joesexplores/patchport#v0.2.0
+patchport setup
+```
+
+1. **Optional before switching** — Tell your first agent “Save progress using PatchPort.” It records a short goal and next step locally.
+2. **In your new chat** — Open the same folder and branch on the same machine. Say “Finish the project using PatchPort.” Without notes, the agent uses current changes and tests. It may ask what you intended.
+3. **If the skill doesn't activate** — Say “Run `patchport resume` and use the result to finish the task.” The agent needs terminal access. If it uses another checkout or a cloud machine, use the manual handoff below.
+
+Setup adds [a personal skill](src/patchport/SKILL.md) in both `~/.agents/skills/patchport` and `~/.claude/skills/patchport`. It leaves different existing skills untouched. To uninstall, remove only the PatchPort skill folders you installed and run `npm uninstall -g patchport`.
+
+`patchport save --goal "..." --next "..."` replaces notes for the current branch inside the worktree’s Git directory. `patchport resume` reads them alongside fresh edits without replacing your drift baseline. Saved notes can become stale. PatchPort cannot read earlier chats. The CLI runs locally without an API key. Your coding agent can send the context it reads to its model provider. Use trusted projects and keep private information out of notes.
+
+[Try the live demo](https://joesexplores.github.io/patchport/) · [Download the offline demo](https://github.com/joesexplores/patchport/releases/download/v0.2.0/demo.html) · [Releases](https://github.com/joesexplores/patchport/releases) · [Roadmap](ROADMAP.md)
 
 [![Try the interactive walkthrough of a shopping cart bug in Claude and Codex](docs/walkthrough.png)](https://joesexplores.github.io/patchport/)
 
@@ -13,7 +28,6 @@ Runs locally with Git and Node.js 20+. No API key, server or runtime packages.
 ## Try it on sample code
 
 ```sh
-npm install -g github:joesexplores/patchport#v0.1.0
 patchport demo --html demo.html
 ```
 

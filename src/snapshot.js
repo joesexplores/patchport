@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { redact } from './privacy.js';
 
 // Linked worktrees each have their own Git directory and therefore baseline.
-function location(root) {
+export function location(root) {
   const dir = execFileSync('git', ['rev-parse', '--absolute-git-dir'], {
     cwd: root, encoding: 'utf8', timeout: 10000
   }).replace(/\r?\n$/, '');

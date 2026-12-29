@@ -6,11 +6,15 @@ import { collect } from '../src/git.js';
 import { buildBrief } from '../src/brief.js';
 import { renderHtml } from '../src/html.js';
 import { save, check } from '../src/snapshot.js';
+import { setup, saveNotes, resume } from '../src/agent.js';
 import { demo } from '../src/demo.js';
 
 const usage = `PatchPort · Move work between AI coding agents
 
   patchport [--goal TEXT] [--next TEXT] [--budget N] [--out FILE] [--html FILE]
+  patchport setup    Install personal skills for Codex and Claude Code
+  patchport save --goal TEXT --next TEXT
+  patchport resume   Show local notes and current changes
   patchport check
   patchport demo [--html FILE]
 
@@ -37,10 +41,13 @@ function run() {
   if (v.help) return console.log(usage);
   if (v.version) return console.log(JSON.parse(readFileSync(new URL('../package.json',import.meta.url))).version);
   const [cmd = 'create'] = args;
-  if (args.length > 1 || !['create','check','demo'].includes(cmd)) throw Error(usage);
+  if (args.length > 1 || !['create','check','demo','setup','save','resume'].includes(cmd)) throw Error(usage);
+  if (cmd === 'setup') return setup();
   const budget = Number(v.budget ?? 12000);
   if (!Number.isInteger(budget) || budget < 1000 || budget > 200000) throw Error('Budget must be 1000–200000 characters.');
   const state = cmd === 'demo' ? demo : collect(process.cwd());
+  if (cmd === 'save') return saveNotes(state,v);
+  if (cmd === 'resume') return process.stdout.write(resume(state,budget));
   if (cmd === 'check') {
     const changes = check(state);
     console.log(changes.length ? changes.join('\n') : 'Up to date. No drift detected.');
