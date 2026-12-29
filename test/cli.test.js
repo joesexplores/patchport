@@ -1,0 +1,88 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const cli = fileURLToPath(new URL('../bin/patchport.js', import.meta.url));
+
+function fixture(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'patchport-test-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const cwd = join(dir, 'work tree');
+  mkdirSync(cwd);
+  const env = { ...process.env, GIT_CONFIG_GLOBAL: join(dir, 'no-global'), GIT_CONFIG_NOSYSTEM: '1' };
+  for (const key of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR']) delete env[key];
+  const options = { cwd, env, encoding: 'utf8' };
+  const git = (...args) => execFileSync('git', args, options);
+  git('init', '-q', '-b', 'main');
+  git('config', 'user.name', 'Test');
+  git('config', 'user.email', 'test@example.com');
+  return {
+    dir, git,
+    write: (name, data) => writeFileSync(join(cwd, name), data),
+    run(code, ...args) {
+      const result = spawnSync(process.execPath, [cli, ...args], options);
+      assert.equal(result.status, code, result.stderr || result.stdout);
+      return result.stdout;
+    }
+  };
+}
+
+test('handoff captures staged and unstaged edits, new files and deletions', t => {
+  const { git, write, run } = fixture(t);
+  write('file one.txt', 'before\n');
+  write('removed.txt', 'gone\n');
+  git('add', '.');
+  git('commit', '-qm', 'base');
+  git('rm', '-q', 'removed.txt');
+  write('file one.txt', 'staged\n');
+  git('add', 'file one.txt');
+  write('file one.txt', 'staged\nunstaged\n');
+  write('new.txt', 'brand new\n');
+  const result = run(0, '--goal', 'Finish editing', '--next', 'Run tests');
+  for (const text of ['Finish editing', 'Run tests', 'file one.txt', '-before', '+staged', '+unstaged', '-gone', '+brand new']) {
+    assert.ok(result.includes(text), text);
+  }
+});
+
+test('check compares against the last saved handoff, including on an unborn branch', t => {
+  const { run, write } = fixture(t);
+  write('notes.txt', 'first');
+  run(2, 'check');
+  run(0);
+  run(0, 'check');
+  write('notes.txt', 'other');
+  run(0, '--no-save');
+  assert.match(run(1, 'check'), /notes\.txt/);
+  run(0);
+  run(0, 'check');
+});
+
+test('redaction applies to both exports and HTML escapes untrusted markup', t => {
+  const { run, write, dir } = fixture(t);
+  write('.env.local', 'never-share-this');
+  write('app.js', 'const password = "hidden-value";\n</textarea><script>alert(42)</script>');
+  const html = join(dir, 'review.html');
+  const text = run(0, '--html', html, '--goal', 'token=private-goal');
+  const page = readFileSync(html, 'utf8');
+  for (const output of [text, page]) {
+    assert.doesNotMatch(output, /never-share-this|hidden-value|private-goal|\.env\.local/);
+    assert.match(output, /REDACTED/);
+  }
+  assert.doesNotMatch(page, /<script>alert\(42\)/);
+  assert.match(page, /&lt;script&gt;/);
+});
+
+test('invalid budget and existing output leave the original file untouched', t => {
+  const { dir, run } = fixture(t);
+  const out = join(dir, 'existing.md');
+  writeFileSync(out, 'keep me');
+  run(2, '--out', out);
+  run(2, '--out', out, '--force', '--budget', '999');
+  assert.equal(readFileSync(out, 'utf8'), 'keep me');
+  assert.equal(run(0, '--out', out, '--force'), '');
+  assert.match(readFileSync(out, 'utf8'), /PatchPort handoff/);
+});

@@ -1,0 +1,38 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 24]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - name: Smoke test packaged CLI
+        run: |
+          archive="$(npm pack --silent --pack-destination "$RUNNER_TEMP")"
+          cd "$RUNNER_TEMP"
+          tar -xzf "$archive"
+          ./package/bin/patchport.js --help
+          ./package/bin/patchport.js demo --html demo.html > demo.md
+          test -s demo.html
+          test -s demo.md

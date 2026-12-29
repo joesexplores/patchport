@@ -1,0 +1,18 @@
+# Where PatchPort goes next
+
+Try a handoff in your own repo. [Tell us where you got stuck](https://github.com/joesexplores/patchport/issues/new). Include your OS, Git version and a small synthetic example. Please keep private code and real credentials out of issues.
+
+## First milestones
+
+- **Choose what leaves the repo.** Add repeatable path exclusions and a preview of skipped files without disclosing their contents. Test nested paths and spaces.
+- **Capture failing tests.** Accept an explicit text file with a test summary. Redact it, strip terminal escapes and reserve a configurable space for it. Never execute a pasted command.
+- **Hand off committed work.** Support comparison to a specific base commit, including merge-base and detached HEAD tests.
+- **Make drift actionable.** Explain which file changed since export in machine-readable JSON with stable exit codes.
+- **Review before copying.** Select and deselect files in the offline viewer and rebuild the copied brief from the selection.
+- **Save multiple checkpoints.** Support named baselines per worktree with list and delete commands.
+
+## Contributing
+
+Use Node 20 or newer and Git. Run `npm test`, then `node bin/patchport.js demo`. For a CLI change, include a regression test in a temporary Git repository. For a viewer change, check a narrow screen, keyboard input and offline use.
+
+Keep the default path local and dependency-free. Describe what data leaves the machine if you propose an optional integration. Releases should have a tested improvement and short notes showing how to use it. Automated work should be labeled in the release notes.

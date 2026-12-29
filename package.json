@@ -1,0 +1,12 @@
+{
+  "name": "patchport",
+  "version": "0.1.0",
+  "description": "Carry your work between AI coding agents with a local Git handoff and a drift check.",
+  "type": "module",
+  "bin": { "patchport": "./bin/patchport.js" },
+  "files": ["bin", "src", "README.md", "LICENSE"],
+  "scripts": { "test": "node --test" },
+  "engines": { "node": ">=20" },
+  "repository": "github:joesexplores/patchport",
+  "license": "MIT"
+}
