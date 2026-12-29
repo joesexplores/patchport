@@ -6,7 +6,9 @@ Runs locally with Git and Node.js 20+. No API key, server or runtime packages.
 
 [Try the live demo](https://joesexplores.github.io/patchport/) · [Download the offline demo](https://github.com/joesexplores/patchport/releases/download/v0.1.0/demo.html) · [Releases](https://github.com/joesexplores/patchport/releases) · [Roadmap](ROADMAP.md)
 
-![PatchPort showing a streaming chat fix, the next test to run and a searchable code diff](docs/preview.png)
+[![Try the interactive walkthrough of a shopping cart bug in Claude and Codex](docs/walkthrough.png)](https://joesexplores.github.io/patchport/)
+
+[Try the guided walkthrough](https://joesexplores.github.io/patchport/) to see why two $40 hoodies still cost $40. Compare the simulated replies with and without the handoff. The downloadable demo below shows the full code viewer with a separate sample project.
 
 ## Try it on sample code
 
