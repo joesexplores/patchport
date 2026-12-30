@@ -128,3 +128,35 @@ test('setup installs both personal skills, reruns safely and preserves user edit
   assert.equal(setup().status,2);
   assert.equal(readFileSync(custom,'utf8'),'custom');
 });
+
+test('check --json reports file drift without exporting contents or changing the baseline', t => {
+  const { run, write, git } = fixture(t);
+  const check = code => run(code, 'check', '--json');
+  assert.equal(check(2), '');
+  assert.equal(run(2, '--json'), '');
+  write('cart page.js', 'first');
+  run(0, '--goal', 'private task');
+  assert.deepEqual(JSON.parse(check(0)), {drift:false, changes:[]});
+  write('cart page.js', 'second');
+  write('new.js', 'private source');
+  write('.env', 'private settings');
+  const expected = {drift:true, changes:[
+    {type:'changed', path:'cart page.js'}, {type:'new', path:'new.js'}
+  ]};
+  assert.deepEqual(JSON.parse(check(1)), expected);
+  assert.equal(run(1,'check'), 'Changed: cart page.js\nNew change: new.js\n');
+  git('add','cart page.js','new.js');
+  git('commit','-qm','finish');
+  git('checkout','-qb','next-task');
+  assert.deepEqual(JSON.parse(check(1)), {drift:true, changes:[
+    {type:'branch'}, {type:'head'}, {type:'cleared', path:'cart page.js'}
+  ]});
+});
+
+test('check --json masks likely tokens in file names', t => {
+  const { run, write } = fixture(t);
+  run(0);
+  write('ghp_abcdefghijklmnop.txt', 'data');
+  const report = JSON.parse(run(1,'check','--json'));
+  assert.equal(report.changes[0].path, '[REDACTED].txt');
+});

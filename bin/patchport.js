@@ -15,7 +15,7 @@ const usage = `PatchPort · Move work between AI coding agents
   patchport setup    Install personal skills for Codex and Claude Code
   patchport save --goal TEXT --next TEXT
   patchport resume   Show local notes and current changes
-  patchport check
+  patchport check [--json]
   patchport demo [--html FILE]
 
 By default, prints Markdown and saves a local drift baseline inside Git.
@@ -26,6 +26,7 @@ By default, prints Markdown and saves a local drift baseline inside Git.
   --html     Also create an offline review page
   --no-save  Skip updating the drift baseline
   --force    Replace existing output files
+  --json     Print structured drift results for check
   --version  Print the installed version
 
 Review before sharing. Redaction is best effort. Write outputs outside the repo.
@@ -35,13 +36,14 @@ function run() {
   const str = {type:'string'}, flag = {type:'boolean'};
   const { values: v, positionals: args } = parseArgs({
     allowPositionals:true,
-    options:{goal:str, next:str, budget:str, html:str, out:str, force:flag,
+    options:{goal:str, next:str, budget:str, html:str, out:str, force:flag, json:flag,
       'no-save':flag, help:{...flag, short:'h'}, version:{...flag, short:'v'}}
   });
   if (v.help) return console.log(usage);
   if (v.version) return console.log(JSON.parse(readFileSync(new URL('../package.json',import.meta.url))).version);
   const [cmd = 'create'] = args;
   if (args.length > 1 || !['create','check','demo','setup','save','resume'].includes(cmd)) throw Error(usage);
+  if (v.json && cmd !== 'check') throw Error('--json is only supported by patchport check.');
   if (cmd === 'setup') return setup();
   const budget = Number(v.budget ?? 12000);
   if (!Number.isInteger(budget) || budget < 1000 || budget > 200000) throw Error('Budget must be 1000–200000 characters.');
@@ -50,8 +52,16 @@ function run() {
   if (cmd === 'resume') return process.stdout.write(resume(state,budget));
   if (cmd === 'check') {
     const changes = check(state);
-    console.log(changes.length ? changes.join('\n') : 'Up to date. No drift detected.');
-    process.exitCode = changes.length ? 1 : 0;
+    const drift = changes.length > 0;
+    if (v.json) {
+      console.log(JSON.stringify({drift, changes}));
+    } else {
+      const labels = {branch:'Branch changed', head:'HEAD changed', new:'New change',
+        changed:'Changed', cleared:'No longer in changes'};
+      const lines = changes.map(({type, path}) => path ? labels[type] + ': ' + path : labels[type]);
+      console.log(drift ? lines.join('\n') : 'Up to date. No drift detected.');
+    }
+    process.exitCode = drift ? 1 : 0;
     return;
   }
   const data = buildBrief(state, {goal:v.goal ?? state.goal ?? '', next:v.next ?? state.next ?? '', budget});

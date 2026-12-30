@@ -36,16 +36,16 @@ export function check({root, branch, head, files}) {
   }
   const old = new Map(previous.files.map(file => [file.path, file]));
   const changes = [];
-  if (previous.branch !== branch) changes.push('Branch changed');
-  if (previous.head !== head) changes.push('HEAD changed');
+  if (previous.branch !== branch) changes.push({type:'branch'});
+  if (previous.head !== head) changes.push({type:'head'});
   for (const file of files) {
     const before = old.get(file.path);
-    if (!before) changes.push('New change: ' + redact(file.path));
+    if (!before) changes.push({type:'new', path:redact(file.path)});
     else if (before.hash !== file.hash || before.status !== file.status) {
-      changes.push('Changed: ' + redact(file.path));
+      changes.push({type:'changed', path:redact(file.path)});
     }
     old.delete(file.path);
   }
-  for (const path of old.keys()) changes.push('No longer in changes: ' + redact(path));
+  for (const path of old.keys()) changes.push({type:'cleared', path:redact(path)});
   return changes;
 }

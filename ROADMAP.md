@@ -2,12 +2,15 @@
 
 Try a handoff in your own repo. [Tell us where you got stuck](https://github.com/joesexplores/patchport/issues/new). Include your OS, Git version and a small synthetic example. Please keep private code and real credentials out of issues.
 
+## Shipped in v0.3.0
+
+- [Structured drift checks](README.md#check-a-handoff-from-a-script) let agents detect stale handoffs with `patchport check --json`.
+
 ## First milestones
 
 - **Choose what leaves the repo.** Add repeatable path exclusions and a preview of skipped files without disclosing their contents. Test nested paths and spaces.
 - **Capture failing tests.** Accept an explicit text file with a test summary. Redact it, strip terminal escapes and reserve a configurable space for it. Never execute a pasted command.
 - **Hand off committed work.** Support comparison to a specific base commit, including merge-base and detached HEAD tests.
-- **Make drift actionable.** Explain which file changed since export in machine-readable JSON with stable exit codes.
 - **Review before copying.** Select and deselect files in the offline viewer and rebuild the copied brief from the selection.
 - **Save multiple checkpoints.** Support named baselines per worktree with list and delete commands.
 
