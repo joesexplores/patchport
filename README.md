@@ -7,7 +7,7 @@
 Install with Git and Node.js 20+ on your PATH.
 
 ```sh
-npm install -g github:joesexplores/patchport#v0.3.0
+npm install -g github:joesexplores/patchport#v0.4.0
 patchport setup
 ```
 
@@ -19,7 +19,7 @@ Setup adds [a personal skill](src/patchport/SKILL.md) in both `~/.agents/skills/
 
 `patchport save --goal "..." --next "..."` replaces notes for the current branch inside the worktree’s Git directory. `patchport resume` reads them alongside fresh edits without replacing your drift baseline. Saved notes can become stale. PatchPort cannot read earlier chats. The CLI runs locally without an API key. Your coding agent can send the context it reads to its model provider. Use trusted projects and keep private information out of notes.
 
-[Try the live demo](https://joesexplores.github.io/patchport/) · [Download the offline demo](https://github.com/joesexplores/patchport/releases/download/v0.3.0/demo.html) · [Releases](https://github.com/joesexplores/patchport/releases) · [Roadmap](ROADMAP.md)
+[Try the live demo](https://joesexplores.github.io/patchport/) · [Download the offline demo](https://github.com/joesexplores/patchport/releases/download/v0.4.0/demo.html) · [Releases](https://github.com/joesexplores/patchport/releases) · [Roadmap](ROADMAP.md)
 
 [![Try the interactive walkthrough of a shopping cart bug in Claude and Codex](docs/walkthrough.png)](https://joesexplores.github.io/patchport/)
 
@@ -48,6 +48,19 @@ patchport --goal "Stop chat replies from jumping while I read older messages" \
 3. Before reusing that brief, run `patchport check` in the same worktree. If it reports changes, regenerate the brief with new output paths or add `--force` to replace the files.
 
 For a terminal-only handoff, run `patchport` with no arguments. Markdown goes to stdout. Keep exported files outside the repository so they don't turn up in your next diff.
+
+## Exclude files from a handoff
+
+Preview which changed paths match your exclusions, then create the handoff with the same flags.
+
+```sh
+patchport --exclude "team notes" --exclude local.txt --list-skipped
+patchport --exclude "team notes" --exclude local.txt --html "$HOME/review.html"
+```
+
+Use literal paths from the repository root with forward slashes. Matching ignores case and includes all descendants of a directory. Use one flag per path. Globs and parent paths are rejected. Preview lists matching paths after built-in privacy filters, with best-effort redaction. It prints no diffs and leaves your baseline alone.
+
+`patchport check` reuses the exclusions stored in the local baseline. Repeat the flags for each new export or `patchport resume`. Exclusions filter file entries only. Notes, other files and agents with direct project access can still reveal information about those paths. Review before sharing.
 
 ## Check a handoff from a script
 

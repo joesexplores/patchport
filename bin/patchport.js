@@ -5,7 +5,8 @@ import { readFileSync, writeFileSync, lstatSync } from 'node:fs';
 import { collect } from '../src/git.js';
 import { buildBrief } from '../src/brief.js';
 import { renderHtml } from '../src/html.js';
-import { save, check } from '../src/snapshot.js';
+import { redact } from '../src/privacy.js';
+import { save, check, loadBaseline } from '../src/snapshot.js';
 import { setup, saveNotes, resume } from '../src/agent.js';
 import { demo } from '../src/demo.js';
 
@@ -24,6 +25,8 @@ By default, prints Markdown and saves a local drift baseline inside Git.
   --budget   Maximum Markdown characters (1000–200000, default 12000)
   --out      Write Markdown to a new file instead of stdout
   --html     Also create an offline review page
+  --exclude PATH   Skip a repo-relative file or folder (repeatable, create/resume)
+  --list-skipped   Preview only paths matched by --exclude without saving
   --no-save  Skip updating the drift baseline
   --force    Replace existing output files
   --json     Print structured drift results for check
@@ -37,21 +40,31 @@ function run() {
   const { values: v, positionals: args } = parseArgs({
     allowPositionals:true,
     options:{goal:str, next:str, budget:str, html:str, out:str, force:flag, json:flag,
-      'no-save':flag, help:{...flag, short:'h'}, version:{...flag, short:'v'}}
+      exclude:{...str,multiple:true}, 'list-skipped':flag, 'no-save':flag, help:{...flag, short:'h'}, version:{...flag, short:'v'}}
   });
   if (v.help) return console.log(usage);
   if (v.version) return console.log(JSON.parse(readFileSync(new URL('../package.json',import.meta.url))).version);
   const [cmd = 'create'] = args;
   if (args.length > 1 || !['create','check','demo','setup','save','resume'].includes(cmd)) throw Error(usage);
   if (v.json && cmd !== 'check') throw Error('--json is only supported by patchport check.');
+  const preview = v['list-skipped'];
+  if ((v.exclude || preview) && !['create','resume'].includes(cmd))
+    throw Error('Exclusions apply to create and resume. Check reuses the saved rules.');
+  if (preview && (!v.exclude || v.out || v.html))
+    throw Error('--list-skipped requires --exclude and cannot write exports.');
   if (cmd === 'setup') return setup();
   const budget = Number(v.budget ?? 12000);
   if (!Number.isInteger(budget) || budget < 1000 || budget > 200000) throw Error('Budget must be 1000–200000 characters.');
-  const state = cmd === 'demo' ? demo : collect(process.cwd());
+  const previous = cmd === 'check' ? loadBaseline(process.cwd()) : undefined;
+  const state = cmd === 'demo' ? demo : collect(process.cwd(), previous?.exclude ?? v.exclude, preview);
+  if (preview) {
+    console.log(state.skipped.length ? state.skipped.map(redact).join('\n') : 'No eligible changes matched.');
+    return;
+  }
   if (cmd === 'save') return saveNotes(state,v);
   if (cmd === 'resume') return process.stdout.write(resume(state,budget));
   if (cmd === 'check') {
-    const changes = check(state);
+    const changes = check(state, previous);
     const drift = changes.length > 0;
     if (v.json) {
       console.log(JSON.stringify({drift, changes}));

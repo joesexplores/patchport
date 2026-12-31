@@ -12,10 +12,10 @@ export function location(root) {
   return join(dir, 'patchport.json');
 }
 
-export function save({root, branch, head, files}) {
+export function save({root, branch, head, files, exclude = []}) {
   const target = location(root);
   const temp = target + '.' + randomUUID();
-  const snapshot = {branch, head, files: files.map(({path, status, hash}) => ({path, status, hash}))};
+  const snapshot = {branch, head, exclude, files: files.map(({path, status, hash}) => ({path, status, hash}))};
   try {
     writeFileSync(temp, JSON.stringify(snapshot), {flag: 'wx', mode: 0o600});
     renameSync(temp, target);
@@ -24,8 +24,8 @@ export function save({root, branch, head, files}) {
   }
 }
 
-export function check({root, branch, head, files}) {
-  const target = location(root);
+export function loadBaseline(cwd) {
+  const target = location(cwd);
   let previous;
   try {
     previous = JSON.parse(readFileSync(target, 'utf8'));
@@ -34,6 +34,10 @@ export function check({root, branch, head, files}) {
     if (error instanceof SyntaxError) throw Error('Invalid baseline. Run patchport to refresh it.');
     throw error;
   }
+  return previous;
+}
+
+export function check({branch, head, files}, previous) {
   const old = new Map(previous.files.map(file => [file.path, file]));
   const changes = [];
   if (previous.branch !== branch) changes.push({type:'branch'});

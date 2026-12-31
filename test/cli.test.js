@@ -21,7 +21,7 @@ function fixture(t) {
   git('config', 'user.name', 'Test');
   git('config', 'user.email', 'test@example.com');
   return {
-    dir, git,
+    dir, cwd, git,
     write: (name, data) => writeFileSync(join(cwd, name), data),
     run(code, ...args) {
       const result = spawnSync(process.execPath, [cli, ...args], options);
@@ -159,4 +159,44 @@ test('check --json masks likely tokens in file names', t => {
   write('ghp_abcdefghijklmnop.txt', 'data');
   const report = JSON.parse(run(1,'check','--json'));
   assert.equal(report.changes[0].path, '[REDACTED].txt');
+});
+
+test('exclude filters whole paths across preview, exports, resume and drift checks', t => {
+  const {dir, cwd, write, run, git} = fixture(t);
+  mkdirSync(join(cwd, 'team notes', 'nested'), {recursive:true});
+  write('team notes/nested/private.txt', 'old content');
+  git('add','team notes');
+  git('commit','-qm','base');
+  write('team notes/nested/private.txt','hidden edit');
+  write('team notes/.env','hidden setting');
+  write('local.txt','hidden draft');
+  write('local.txt.bak','keep suffix');
+  write('team notes.md','keep sibling');
+  const flags = ['--exclude','./TEAM NOTES/', '--exclude','local.txt'];
+  const preview = run(0,'--list-skipped',...flags);
+  assert.deepEqual(preview.trim().split('\n').sort(), ['local.txt','team notes/nested/private.txt']);
+  run(2,'check');
+  const out = join(dir,'review.html');
+  const text = run(0,...flags,'--html',out);
+  for (const output of [text, readFileSync(out,'utf8'), run(0,'resume',...flags)]) {
+    assert.match(output,/keep suffix/);
+    assert.match(output,/keep sibling/);
+    assert.doesNotMatch(output,/hidden edit|hidden draft|old content|private\.txt/);
+  }
+  write('team notes/new.txt','more');
+  write('local.txt','changed');
+  assert.deepEqual(JSON.parse(run(0,'check','--json')), {drift:false, changes:[]});
+  write('team notes.md','visible change');
+  assert.match(run(1,'check'),/team notes\.md/);
+  assert.match(run(0,'--no-save'),/hidden edit/);
+});
+
+test('rejects unsafe or ambiguous exclusions before printing a handoff', t => {
+  const {run, write} = fixture(t);
+  write('app.js','example');
+  for (const path of ['', '.', '../x', '/tmp', 'a/../b', '*.js', 'C:/test']) {
+    assert.equal(run(2,'--exclude',path),'');
+  }
+  run(2,'check','--exclude','app.js');
+  run(2,'--list-skipped');
 });

@@ -28,7 +28,18 @@ function formatNew(path, text) {
     ...lines.map(line => '+' + line)].join('\n');
 }
 
-export function collect(cwd = process.cwd()) {
+function normalizeExclusion(value) {
+  const path = value.replace(/^\.\//, '').replace(/\/$/, '');
+  if (/^[a-z]:/i.test(path) || /[\\*?\[\]\x00-\x1f\x7f]/.test(path) ||
+      path.split('/').some(part => !part || part === '.' || part === '..')) {
+    throw Error('Use literal repository-relative paths with / for --exclude. No globs or parent paths.');
+  }
+  return path.normalize('NFC').toLowerCase();
+}
+
+export function collect(cwd = process.cwd(), exclusions = [], preview = false) {
+  const exclude = [...new Set(exclusions.map(normalizeExclusion))];
+  const skipped = new Set();
   let root = cwd;
   const git = (...args) => execFileSync('git', [
     '--literal-pathspecs', '-c', 'core.fsmonitor=false', '--no-optional-locks', ...args
@@ -45,6 +56,12 @@ export function collect(cwd = process.cwd()) {
   for (const entry of entries.split('\0')) {
     const path = entry.slice(3);
     if (!path || /[\x00-\x1f\x7f\ufffd]/u.test(path) || isSensitive(path)) continue;
+    const key = path.normalize('NFC').toLowerCase();
+    if (exclude.some(rule => key === rule || key.startsWith(rule + '/'))) {
+      if (preview) skipped.add(path);
+      continue;
+    }
+    if (preview) continue;
     // A staged deletion can reappear as an untracked file of the same name.
     const [index, worktree] = entry;
     const status = paths.has(path) ? 'M' : index === 'A' ? 'A' : worktree.trim() || index;
@@ -82,5 +99,5 @@ export function collect(cwd = process.cwd()) {
     if (diff.length > maxDiff) diff = diff.slice(0, maxDiff) + '\n[Diff truncated]';
     files.push({ path, status: data ? status : 'D', diff, hash });
   }
-  return { branch, head, root, files };
+  return { branch, head, root, files, exclude, skipped:[...skipped] };
 }
