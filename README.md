@@ -7,7 +7,7 @@
 Install with Git and Node.js 20+ on your PATH.
 
 ```sh
-npm install -g github:joesexplores/patchport#v0.4.0
+npm install -g github:joesexplores/patchport#v0.5.0
 patchport setup
 ```
 
@@ -19,7 +19,7 @@ Setup adds [a personal skill](src/patchport/SKILL.md) in both `~/.agents/skills/
 
 `patchport save --goal "..." --next "..."` replaces notes for the current branch inside the worktree’s Git directory. `patchport resume` reads them alongside fresh edits without replacing your drift baseline. Saved notes can become stale. PatchPort cannot read earlier chats. The CLI runs locally without an API key. Your coding agent can send the context it reads to its model provider. Use trusted projects and keep private information out of notes.
 
-[Try the live demo](https://joesexplores.github.io/patchport/) · [Download the offline demo](https://github.com/joesexplores/patchport/releases/download/v0.4.0/demo.html) · [Releases](https://github.com/joesexplores/patchport/releases) · [Roadmap](ROADMAP.md)
+[Try the live demo](https://joesexplores.github.io/patchport/) · [Download the offline demo](https://github.com/joesexplores/patchport/releases/download/v0.5.0/demo.html) · [Releases](https://github.com/joesexplores/patchport/releases) · [Roadmap](ROADMAP.md)
 
 [![Try the interactive walkthrough of a shopping cart bug in Claude and Codex](docs/walkthrough.png)](https://joesexplores.github.io/patchport/)
 
@@ -62,6 +62,22 @@ Use literal paths from the repository root with forward slashes. Matching ignore
 
 `patchport check` reuses the exclusions stored in the local baseline. Repeat the flags for each new export or `patchport resume`. Exclusions filter file entries only. Notes, other files and agents with direct project access can still reveal information about those paths. Review before sharing.
 
+## Track multiple handoffs
+
+Give each handoff a name to check it independently. For example, send the first brief to a reviewer, edit your code, then generate a second brief for a coding agent.
+
+```sh
+patchport --checkpoint review --exclude drafts
+patchport --checkpoint implementation
+patchport checkpoints
+patchport check --checkpoint review --json
+patchport checkpoints --delete review
+```
+
+Each name stores its own comparison metadata and exclusions in the current worktree’s Git directory. Reusing a name replaces that checkpoint. The default baseline and `patchport save` notes stay separate. A checkpoint cannot restore code or reproduce the original brief. Keep an export if you need the text later.
+
+Use 1–48 lowercase letters, digits, hyphens or underscores, starting with a letter or digit. Choose non-sensitive names because they appear in local filenames. Deleting a checkpoint removes only its comparison metadata.
+
 ## Check a handoff from a script
 
 Run `patchport check --json` in the same worktree after creating a handoff. For example, editing a file that was already in the handoff produces this result.
@@ -79,7 +95,7 @@ Run `patchport check --json` in the same worktree after creating a handoff. For 
 - **Scope.** The current branch, HEAD, working edits against HEAD and eligible untracked files. Staged and unstaged changes are combined. Chat history and previously committed diffs stay out.
 - **Size.** The default budget is 12,000 Markdown characters. Set `--budget` from 1,000 to 200,000. Large diffs can be shortened and files omitted. Collection stops above 200 eligible paths. Binary content and working files over 1 MiB are skipped.
 - **Privacy.** PatchPort skips symlinks and [common sensitive and generated paths](src/privacy.js), then masks likely secrets. Redaction can miss values. Treat both exports as private source code and review them before sharing.
-- **Change detection.** Each handoff replaces a local `patchport.json` in the worktree's Git directory. It stores branch, HEAD, paths, statuses and fingerprints for collected changes, including files outside the text budget. Use `--no-save` to keep your last baseline. Check exits with `0` for unchanged, `1` for changes and `2` for an error.
+- **Change detection.** By default, each handoff replaces a local `patchport.json` in the worktree's Git directory. It stores branch, HEAD, paths, statuses and fingerprints for collected changes, including files outside the text budget. Use `--no-save` to keep your last baseline. Check exits with `0` for unchanged, `1` for changes and `2` for an error.
 
 ## Contribute
 

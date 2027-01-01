@@ -1,6 +1,6 @@
 {
   "name": "patchport",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Carry your work between AI coding agents with a local Git handoff and a drift check.",
   "type": "module",
   "bin": {

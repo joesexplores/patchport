@@ -200,3 +200,43 @@ test('rejects unsafe or ambiguous exclusions before printing a handoff', t => {
   run(2,'check','--exclude','app.js');
   run(2,'--list-skipped');
 });
+
+test('named checkpoints track different handoffs and exclusion rules independently', t => {
+  const {run, write, git} = fixture(t);
+  write('cart.js','original');
+  run(0);
+  write('cart.js','second');
+  run(0,'--checkpoint','review-2');
+  run(0,'--checkpoint','agent_a','--exclude','cart.js');
+  assert.equal(run(0,'checkpoints'), 'agent_a\nreview-2\n');
+  assert.match(run(1,'check'), /cart.js/);
+  run(0,'check','--checkpoint','review-2');
+  write('cart.js','third');
+  const report = JSON.parse(run(1,'check','--checkpoint','review-2','--json'));
+  assert.deepEqual(report.changes,[{type:'changed', path:'cart.js'}]);
+  run(0,'check','--checkpoint','agent_a');
+  run(0,'--checkpoint','review-2');
+  run(0,'check','--checkpoint','review-2');
+  run(0,'checkpoints','--delete','review-2');
+  run(2,'check','--checkpoint','review-2');
+  assert.equal(run(0,'checkpoints'), 'agent_a\n');
+  write('cart.js','original');
+  run(0,'check');
+  assert.equal(git('status','--porcelain'), '?? cart.js\n');
+});
+
+test('checkpoint names and delete options cannot escape the local namespace', t => {
+  const {run, cwd} = fixture(t);
+  const out = join(cwd,'output.md');
+  run(0,'--checkpoint','safe');
+  for (const name of ['','../config','/tmp/example','a.b','abc/def','A','a'.repeat(49)]) {
+    run(2,'--checkpoint',name,'--out',out);
+    run(2,'checkpoints','--delete',name);
+  }
+  assert.throws(() => readFileSync(out), {code:'ENOENT'});
+  run(2,'checkpoints','--delete','safe','--json');
+  run(2,'--delete','safe');
+  run(2,'--checkpoint','safe','--no-save');
+  run(0,'check','--checkpoint','safe');
+  run(2,'check');
+});

@@ -6,7 +6,7 @@ import { collect } from '../src/git.js';
 import { buildBrief } from '../src/brief.js';
 import { renderHtml } from '../src/html.js';
 import { redact } from '../src/privacy.js';
-import { save, check, loadBaseline } from '../src/snapshot.js';
+import { save, check, loadBaseline, listCheckpoints, deleteCheckpoint, validateName } from '../src/snapshot.js';
 import { setup, saveNotes, resume } from '../src/agent.js';
 import { demo } from '../src/demo.js';
 
@@ -16,7 +16,8 @@ const usage = `PatchPort · Move work between AI coding agents
   patchport setup    Install personal skills for Codex and Claude Code
   patchport save --goal TEXT --next TEXT
   patchport resume   Show local notes and current changes
-  patchport check [--json]
+  patchport check [--json] [--checkpoint NAME]
+  patchport checkpoints [--delete NAME]
   patchport demo [--html FILE]
 
 By default, prints Markdown and saves a local drift baseline inside Git.
@@ -27,6 +28,7 @@ By default, prints Markdown and saves a local drift baseline inside Git.
   --html     Also create an offline review page
   --exclude PATH   Skip a repo-relative file or folder (repeatable, create/resume)
   --list-skipped   Preview only paths matched by --exclude without saving
+  --checkpoint NAME  Save or check a separate baseline in this worktree
   --no-save  Skip updating the drift baseline
   --force    Replace existing output files
   --json     Print structured drift results for check
@@ -39,13 +41,27 @@ function run() {
   const str = {type:'string'}, flag = {type:'boolean'};
   const { values: v, positionals: args } = parseArgs({
     allowPositionals:true,
-    options:{goal:str, next:str, budget:str, html:str, out:str, force:flag, json:flag,
+    options:{checkpoint:str, delete:str, goal:str, next:str, budget:str, html:str, out:str, force:flag, json:flag,
       exclude:{...str,multiple:true}, 'list-skipped':flag, 'no-save':flag, help:{...flag, short:'h'}, version:{...flag, short:'v'}}
   });
   if (v.help) return console.log(usage);
   if (v.version) return console.log(JSON.parse(readFileSync(new URL('../package.json',import.meta.url))).version);
   const [cmd = 'create'] = args;
-  if (args.length > 1 || !['create','check','demo','setup','save','resume'].includes(cmd)) throw Error(usage);
+  if (args.length > 1 || !['create','check','checkpoints','demo','setup','save','resume'].includes(cmd)) throw Error(usage);
+  if (cmd === 'checkpoints') {
+    if (Object.keys(v).some(key => key !== 'delete')) throw Error(usage);
+    if (v.delete !== undefined) {
+      deleteCheckpoint(process.cwd(), v.delete);
+      return console.log('Deleted checkpoint ' + v.delete);
+    }
+    return console.log(listCheckpoints(process.cwd()).join('\n') || 'No named checkpoints.');
+  }
+  if (v.delete !== undefined) throw Error('--delete requires the checkpoints command.');
+  if (v.checkpoint !== undefined) {
+    validateName(v.checkpoint);
+    if (!['create','check'].includes(cmd) || v['no-save'] || v['list-skipped'])
+      throw Error('Use --checkpoint when creating or checking a handoff.');
+  }
   if (v.json && cmd !== 'check') throw Error('--json is only supported by patchport check.');
   const preview = v['list-skipped'];
   if ((v.exclude || preview) && !['create','resume'].includes(cmd))
@@ -55,7 +71,7 @@ function run() {
   if (cmd === 'setup') return setup();
   const budget = Number(v.budget ?? 12000);
   if (!Number.isInteger(budget) || budget < 1000 || budget > 200000) throw Error('Budget must be 1000–200000 characters.');
-  const previous = cmd === 'check' ? loadBaseline(process.cwd()) : undefined;
+  const previous = cmd === 'check' ? loadBaseline(process.cwd(), v.checkpoint) : undefined;
   const state = cmd === 'demo' ? demo : collect(process.cwd(), previous?.exclude ?? v.exclude, preview);
   if (preview) {
     console.log(state.skipped.length ? state.skipped.map(redact).join('\n') : 'No eligible changes matched.');
@@ -89,7 +105,7 @@ function run() {
   if (v.html) write(v.html, renderHtml(data));
   if (v.out) write(v.out, data.markdown);
   else process.stdout.write(data.markdown);
-  if (cmd === 'create' && !v['no-save']) save(state);
+  if (cmd === 'create' && !v['no-save']) save(state, v.checkpoint);
 }
 try { run(); } catch (error) {
   console.error('PatchPort:', error.code === 'EEXIST' ? 'Output exists. Choose a new filename or pass --force.' : error.message);
