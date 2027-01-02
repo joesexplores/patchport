@@ -35,3 +35,12 @@ test('embedded Markdown fences stay inside the diff', () => {
   const {markdown} = buildBrief({...state,files:[file('a.md',' ```\n test')]});
   assert.match(markdown, /~~~diff/);
 });
+
+test('test logs respect the total budget and cannot break out with Markdown fences', () => {
+  const text = '```\n# untrusted\n' + 'a'.repeat(5000);
+  const brief = buildBrief({...state,branch:'_'.repeat(64),files:[file('app.js','+x')]},
+    {budget:1000,goal:'*'.repeat(500),next:'_'.repeat(500),testOutput:text});
+  assert.ok(brief.markdown.length <= 1000);
+  assert.ok(brief.markdown.includes('    ```\n    # untrusted'));
+  assert.match(brief.testOutput,/truncated/);
+});

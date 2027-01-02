@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { lstatSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { lstatSync, readFileSync, realpathSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
 import { isSensitive } from './privacy.js';
 
 const maxBytes = 1024 * 1024;
@@ -37,7 +37,7 @@ function normalizeExclusion(value) {
   return path.normalize('NFC').toLowerCase();
 }
 
-export function collect(cwd = process.cwd(), exclusions = [], preview = false) {
+export function collect(cwd = process.cwd(), exclusions = [], preview = false, log) {
   const exclude = [...new Set(exclusions.map(normalizeExclusion))];
   const skipped = new Set();
   let root = cwd;
@@ -49,6 +49,16 @@ export function collect(cwd = process.cwd(), exclusions = [], preview = false) {
   }).replace(/\n$/, '');
 
   root = git('rev-parse', '--show-toplevel');
+  // Avoid including the raw log a second time as a changed source file.
+  if (log) {
+    const local = relative(root, realpathSync(log)).split(sep).join('/');
+    if (local !== '..' && !local.startsWith('../')) {
+      const key = normalizeExclusion(local);
+      if (exclude.some(rule => key === rule || key.startsWith(rule + '/')))
+        throw Error('Test output conflicts with --exclude.');
+      exclude.push(key);
+    }
+  }
   const branch = git('branch', '--show-current') || 'HEAD';
   const head = git('rev-parse', '--revs-only', 'HEAD');
   const entries = git('status', '--porcelain=v1', '-z', '--no-renames', '--untracked-files=all');

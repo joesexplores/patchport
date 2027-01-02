@@ -19,6 +19,7 @@ const example = buildBrief({
  total.textContent = '$' + price;`
   }]
 }, {
+  testOutput: 'FAIL cart total · Expected $80 for two hoodies, received $40.',
   goal: 'Let shoppers change how many hoodies they want.',
   next: 'Fix the total in cart.js. Two $40 hoodies still show $40. They should show $80.'
 });

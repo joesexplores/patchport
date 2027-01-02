@@ -4,6 +4,7 @@ export const demo = {
   head: 'f3a81c25432b91541e58b339a79f074aca10f16e',
   goal: 'Keep streaming replies in view until the reader scrolls up.',
   next: 'Test on mobile Safari. Check that scrolling back down resumes follow mode.',
+  testOutput: 'PASS test/scroll.test.ts\n1 test passed · Mobile Safari still needs manual testing.',
   files: [
     {
       path: 'src/Chat.tsx',

@@ -240,3 +240,37 @@ test('checkpoint names and delete options cannot escape the local namespace', t 
   run(0,'check','--checkpoint','safe');
   run(2,'check');
 });
+
+test('explicit test output is sanitized, clipped and never duplicated in working changes', t => {
+  const {run,write,dir} = fixture(t);
+  write('cart.js','total = price');
+  write('cart log.txt','\x1b[31mFAIL\x1b[0m total\r\npassword=hidden-value\n</pre><script>bad()</script>\n' +
+    'trace\n'.repeat(100) + 'RAW_TAIL');
+  const html = join(dir,'review.html');
+  const md = run(0,'--test-output','cart log.txt','--test-budget','180','--html',html);
+  for (const result of [md,readFileSync(html,'utf8')]) {
+    assert.match(result,/FAIL total/);
+    assert.match(result,/REDACTED/);
+    assert.match(result,/Test output truncated/);
+    assert.match(result,/cart\.js/);
+    assert.doesNotMatch(result,/hidden-value|RAW_TAIL|\x1b|cart log\.txt/);
+  }
+  assert.doesNotMatch(readFileSync(html,'utf8'),/<script>bad/);
+  write('cart log.txt','changed');
+  run(0,'check');
+  run(2,'--test-output','cart log.txt','--exclude','cart log.txt');
+});
+
+test('invalid logs and conflicting flags fail before export', t => {
+  const {run,write} = fixture(t);
+  write('.env','SECRET=abc');
+  write('binary.log',Buffer.from([0,1,2]));
+  write('large.log',Buffer.alloc(1024*1024+1,65));
+  write('empty.log','\x1b[31m');
+  for (const file of ['.env','binary.log','large.log','empty.log','missing.log']) {
+    assert.equal(run(2,'--test-output',file),'');
+  }
+  run(2,'--test-budget','100');
+  run(2,'demo','--test-output','.env');
+  run(2,'check');
+});

@@ -104,7 +104,7 @@ async function copyMarkdown() {
 $('copy').onclick = $('copyAgain').onclick = copyMarkdown;
 `;
 
-export function renderHtml({ branch: ref, head, goal, next, files, markdown }) {
+export function renderHtml({ branch: ref, head, goal, next, files, markdown, testOutput }) {
   const omitted = markdown.match(/\n_(\d+) more file\(s\) omitted to fit the budget\._\n$/)?.[1];
   const wave = Array.from({length: 20}, (_, i) =>
     `<path d="M0 ${110+i*2} C100 ${-130+i*14} 193 ${260-i*12} 330 ${22+i*4}"/>`).join('');
@@ -118,7 +118,7 @@ export function renderHtml({ branch: ref, head, goal, next, files, markdown }) {
 <main><div class="hero"><svg viewBox="0 0 330 170" aria-hidden="true" stroke="#6236e8" fill="none" stroke-width="1.45">${wave}</svg>
 <h1>Code handoff<span>.</span></h1><div class="ref">${branch}<bdi>${esc(ref || 'Detached HEAD')}</bdi> / ${esc(head ? head.slice(0, 10) : 'Initial snapshot')}</div></div>
 ${goal || next ? `<section>${goal ? `<article><h2>Goal</h2><p>${esc(goal)}</p></article>` : ''}${next ? `<article><h2>Next step →</h2><p>${esc(next)}</p></article>` : ''}</section>` : ''}
-<div class="bar"><h2>Changed files <span id="count" aria-live="polite">${files.length}</span></h2><label>${search}<input id="filter" type="search" placeholder="Filter by file path" aria-label="Filter by file path"></label></div>
+${testOutput ? `<article style="margin:18px 0;border:1px solid #ded9ef;border-radius:12px"><h2>Test output</h2><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto" tabindex="0">${esc(testOutput)}</pre></article>` : ''}<div class="bar"><h2>Changed files <span id="count" aria-live="polite">${files.length}</span></h2><label>${search}<input id="filter" type="search" placeholder="Filter by file path" aria-label="Filter by file path"></label></div>
 ${omitted ? `<p style="font-size:14px;margin-bottom:14px;color:var(--muted)">Showing a partial handoff. ${omitted} more ${omitted === '1' ? 'file was' : 'files were'} omitted to fit the budget.</p>` : ''}
 <p hidden id="filterNotice">Filtering only changes this view. Copy Markdown includes the full brief.</p>
 <p id="empty" ${files.length ? 'hidden' : ''}>${files.length ? 'No files match your filter.' : 'No files in this handoff.'}</p>

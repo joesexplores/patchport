@@ -2,6 +2,10 @@
 
 Try a handoff in your own repo. [Tell us where you got stuck](https://github.com/joesexplores/patchport/issues/new). Include your OS, Git version and a small synthetic example. Please keep private code and real credentials out of issues.
 
+## Shipped in v0.6.0
+
+- [Test output](README.md#include-a-test-failure) adds a redacted, size-limited log to Markdown and offline handoffs.
+
 ## Shipped in v0.5.0
 
 - [Named checkpoints](README.md#track-multiple-handoffs) track separate handoffs and exclusions in one worktree. List or delete them with `patchport checkpoints`.
@@ -16,7 +20,6 @@ Try a handoff in your own repo. [Tell us where you got stuck](https://github.com
 
 ## First milestones
 
-- **Capture failing tests.** Accept an explicit text file with a test summary. Redact it, strip terminal escapes and reserve a configurable space for it. Never execute a pasted command.
 - **Hand off committed work.** Support comparison to a specific base commit, including merge-base and detached HEAD tests.
 - **Review before copying.** Select and deselect files in the offline viewer and rebuild the copied brief from the selection.
 

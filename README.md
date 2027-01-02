@@ -7,7 +7,7 @@
 Install with Git and Node.js 20+ on your PATH.
 
 ```sh
-npm install -g github:joesexplores/patchport#v0.5.0
+npm install -g github:joesexplores/patchport#v0.6.0
 patchport setup
 ```
 
@@ -19,7 +19,7 @@ Setup adds [a personal skill](src/patchport/SKILL.md) in both `~/.agents/skills/
 
 `patchport save --goal "..." --next "..."` replaces notes for the current branch inside the worktree’s Git directory. `patchport resume` reads them alongside fresh edits without replacing your drift baseline. Saved notes can become stale. PatchPort cannot read earlier chats. The CLI runs locally without an API key. Your coding agent can send the context it reads to its model provider. Use trusted projects and keep private information out of notes.
 
-[Try the live demo](https://joesexplores.github.io/patchport/) · [Download the offline demo](https://github.com/joesexplores/patchport/releases/download/v0.5.0/demo.html) · [Releases](https://github.com/joesexplores/patchport/releases) · [Roadmap](ROADMAP.md)
+[Try the live demo](https://joesexplores.github.io/patchport/) · [Download the offline demo](https://github.com/joesexplores/patchport/releases/download/v0.6.0/demo.html) · [Releases](https://github.com/joesexplores/patchport/releases) · [Roadmap](ROADMAP.md)
 
 [![Try the interactive walkthrough of a shopping cart bug in Claude and Codex](docs/walkthrough.png)](https://joesexplores.github.io/patchport/)
 
@@ -48,6 +48,18 @@ patchport --goal "Stop chat replies from jumping while I read older messages" \
 3. Before reusing that brief, run `patchport check` in the same worktree. If it reports changes, regenerate the brief with new output paths or add `--force` to replace the files.
 
 For a terminal-only handoff, run `patchport` with no arguments. Markdown goes to stdout. Keep exported files outside the repository so they don't turn up in your next diff.
+
+## Include a test failure
+
+Give the next agent a short log from a test you already ran. Save the relevant output as UTF-8 text, then run this from your project.
+
+```sh
+patchport --test-output "$HOME/cart-test.log" --test-budget 1200 --html "$HOME/cart-review.html"
+```
+
+PatchPort reads the file locally and never runs commands from it. It strips terminal formatting, masks likely secrets and shows the same excerpt in the Markdown and offline viewer. Review logs for private data before sharing. Use a regular file up to 1 MiB. Symlinks, binary data and sensitive paths are rejected.
+
+The Markdown block defaults to at most 2,000 characters, capped at half the overall budget. Choose a limit from 100 to half of `--budget`. Longer logs keep the beginning and show a truncation notice. An in-project log is automatically excluded from the file list and subsequent drift check for this handoff. Log contents are not saved to the baseline. Supply the flag again for each export.
 
 ## Exclude files from a handoff
 

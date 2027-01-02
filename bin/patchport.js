@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readTestOutput } from '../src/log.js';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { readFileSync, writeFileSync, lstatSync } from 'node:fs';
@@ -23,6 +24,8 @@ const usage = `PatchPort · Move work between AI coding agents
 By default, prints Markdown and saves a local drift baseline inside Git.
   --goal     Describe the task
   --next     Give the receiving agent a first step
+  --test-output FILE   Include a local UTF-8 test log when creating a handoff
+  --test-budget N      Limit its Markdown block (default 2000, at most half the total)
   --budget   Maximum Markdown characters (1000–200000, default 12000)
   --out      Write Markdown to a new file instead of stdout
   --html     Also create an offline review page
@@ -41,7 +44,7 @@ function run() {
   const str = {type:'string'}, flag = {type:'boolean'};
   const { values: v, positionals: args } = parseArgs({
     allowPositionals:true,
-    options:{checkpoint:str, delete:str, goal:str, next:str, budget:str, html:str, out:str, force:flag, json:flag,
+    options:{'test-output':str, 'test-budget':str, checkpoint:str, delete:str, goal:str, next:str, budget:str, html:str, out:str, force:flag, json:flag,
       exclude:{...str,multiple:true}, 'list-skipped':flag, 'no-save':flag, help:{...flag, short:'h'}, version:{...flag, short:'v'}}
   });
   if (v.help) return console.log(usage);
@@ -68,11 +71,21 @@ function run() {
     throw Error('Exclusions apply to create and resume. Check reuses the saved rules.');
   if (preview && (!v.exclude || v.out || v.html))
     throw Error('--list-skipped requires --exclude and cannot write exports.');
+  const log = v['test-output'];
+  if ((log !== undefined || v['test-budget'] !== undefined) && (!log || cmd !== 'create' || preview))
+    throw Error('Use --test-output FILE when creating a handoff.');
   if (cmd === 'setup') return setup();
   const budget = Number(v.budget ?? 12000);
   if (!Number.isInteger(budget) || budget < 1000 || budget > 200000) throw Error('Budget must be 1000–200000 characters.');
+  const maxLog = Math.floor(budget / 2);
+  const testBudget = Number(v['test-budget'] ?? Math.min(2000, maxLog));
+  if (!Number.isInteger(testBudget) || testBudget < 100 || testBudget > maxLog)
+    throw Error('Test budget must be between 100 and ' + maxLog + ' characters.');
+  if (log && [v.out, v.html].some(path => path && resolve(path) === resolve(log)))
+    throw Error('Choose a different file for the export and test output.');
+  const testOutput = log ? readTestOutput(log) : cmd === 'demo' ? demo.testOutput : '';
   const previous = cmd === 'check' ? loadBaseline(process.cwd(), v.checkpoint) : undefined;
-  const state = cmd === 'demo' ? demo : collect(process.cwd(), previous?.exclude ?? v.exclude, preview);
+  const state = cmd === 'demo' ? demo : collect(process.cwd(), previous?.exclude ?? v.exclude, preview, log);
   if (preview) {
     console.log(state.skipped.length ? state.skipped.map(redact).join('\n') : 'No eligible changes matched.');
     return;
@@ -93,7 +106,7 @@ function run() {
     process.exitCode = drift ? 1 : 0;
     return;
   }
-  const data = buildBrief(state, {goal:v.goal ?? state.goal ?? '', next:v.next ?? state.next ?? '', budget});
+  const data = buildBrief(state, {goal:v.goal ?? state.goal ?? '', next:v.next ?? state.next ?? '', budget, testOutput, testBudget});
   const outputs = [v.out, v.html].filter(path => path !== undefined);
   if (new Set(outputs.map(path => resolve(path))).size !== outputs.length) throw Error('Choose separate Markdown and HTML files.');
   for (const path of outputs) {
